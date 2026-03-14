@@ -1,0 +1,14 @@
+{
+  "name": "mg-invoice-workers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Workers middleware for MG Invoice — routes, caches, and secures requests to Google Apps Script backend",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}

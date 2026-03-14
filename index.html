@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Order Klinik - Cepat Digital</title>
+    <meta name="description" content="Form pesanan online untuk klinik kecantikan. Input data pesanan pasien dengan mudah dan cepat.">
+    
+    <!-- Google Fonts: Inter for modern, clean look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons (Lightweight & Modern) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* Modern CSS Reset & Variables */
+        :root {
+            /* Palette: Modern Medical Blue/Slate */
+            --primary: #0ea5e9;       /* Sky 500 */
+            --primary-dark: #0284c7;  /* Sky 600 */
+            --primary-light: #e0f2fe; /* Sky 100 */
+            
+            --secondary: #64748b;     /* Slate 500 */
+            --surface: #ffffff;       /* White */
+            --background: #f1f5f9;    /* Slate 100 */
+            
+            --text-main: #0f172a;     /* Slate 900 */
+            --text-muted: #64748b;    /* Slate 500 */
+            --border: #e2e8f0;        /* Slate 200 */
+            
+            --success: #10b981;       /* Emerald 500 */
+            --success-dark: #059669;  /* Emerald 600 */
+            --danger: #ef4444;        /* Red 500 */
+            --danger-bg: #fee2e2;     /* Red 100 */
+            --warning: #f59e0b;       /* Amber 500 */
+            --warning-bg: #fef3c7;    /* Amber 100 */
+
+            /* Spacing & Radius */
+            --radius-sm: 6px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+            --container-width: 1000px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Layout Container */
+        .container {
+            width: 100%;
+            max-width: 768px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.025em;
+        }
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 24px;
+            border: 1px solid var(--border);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        @media (min-width: 768px) {
+            .header {
+                margin-bottom: 20px;
+            }
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 12px;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: auto;
+            min-width: 20px;
+        }
+
+        .currency-prefix {
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px 16px 12px 48px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            transition: all 0.2s ease;
+            appearance: none;
+        }
+
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 16px;
+            padding-right: 40px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        input:disabled, select:disabled {
+            background-color: #f8fafc;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.2);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+            box-shadow: 0 6px 8px -1px rgba(14, 165, 233, 0.3);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);
+        }
+        .btn-success:hover:not(:disabled) {
+            background-color: var(--success-dark);
+            box-shadow: 0 6px 8px -1px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-outline-danger {
+            background-color: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger-bg);
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            width: auto;
+        }
+        .btn-outline-danger:hover {
+            background-color: var(--danger-bg);
+            border-color: var(--danger);
+        }
+
+        /* Loading State */
+        .loading-overlay {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            gap: 12px;
+            color: var(--text-muted);
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Connection Status Badge */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .status-badge.online {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-badge.offline {
+            background: var(--warning-bg);
+            color: #92400e;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .status-badge.online .status-dot {
+            background: var(--success);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-badge.offline .status-dot {
+            background: var(--warning);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Error Banner */
+        .error-banner {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: var(--danger-bg);
+            border: 1px solid #fecaca;
+            border-radius: var(--radius-md);
+            color: #991b1b;
+            font-size: 0.875rem;
+            margin-bottom: 16px;
+        }
+
+        .error-banner.visible {
+            display: flex;
+        }
+
+        .error-banner button {
+            margin-left: auto;
+            background: transparent;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+            padding: 4px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .error-banner button:hover {
+            background: #fecaca;
+        }
+
+        /* Order List Styling */
+        .order-section {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .order-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .order-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .order-items-container {
+            flex-grow: 1;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        /* Scrollbar styling */
+        .order-items-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .order-items-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .order-items-container::-webkit-scrollbar-thumb {
+            background-color: var(--border);
+            border-radius: 20px;
+        }
+
+        .order-item {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            transition: border-color 0.2s;
+        }
+        .order-item:hover {
+            border-color: var(--primary);
+        }
+
+        .item-info {
+            flex: 1;
+        }
+        .item-name {
+            font-weight: 600;
+            color: var(--text-main);
+            display: block;
+            margin-bottom: 2px;
+        }
+        .item-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 4px;
+        }
+        .item-calc {
+            font-size: 0.85rem;
+            color: var(--secondary);
+            font-family: monospace;
+            background: var(--background);
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .item-actions {
+            text-align: right;
+            margin-left: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .item-total {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            color: var(--border);
+        }
+
+        /* Total Section */
+        .total-section {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 2px dashed var(--border);
+        }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* Save indicator */
+        .save-indicator {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .save-indicator.saving {
+            display: flex;
+            color: var(--primary);
+        }
+
+        .save-indicator.saved {
+            display: flex;
+            color: var(--success);
+        }
+
+        .save-indicator.error {
+            display: flex;
+            color: var(--danger);
+        }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 300px;
+            background-color: var(--text-main);
+            color: #fff;
+            text-align: center;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%) translateY(20px);
+            font-size: 0.95rem;
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        #toast.success { background-color: var(--success); }
+        #toast.error { background-color: var(--danger); }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .card { padding: 16px; }
+            .row { grid-template-columns: 1fr; gap: 0; }
+            .header h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header class="header">
+        <h1>Form Pesanan Klinik</h1>
+        <p>Input data pesanan pasien dengan mudah dan cepat.</p>
+        <div id="connectionStatus" class="status-badge offline">
+            <span class="status-dot"></span>
+            <span id="statusText">Menghubungkan...</span>
+        </div>
+    </header>
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="error-banner">
+        <i class="ph ph-warning-circle" style="font-size: 1.2rem; flex-shrink: 0;"></i>
+        <span id="errorBannerMessage">Gagal memuat data produk dari server.</span>
+        <button onclick="retryLoadProducts()">
+            <i class="ph ph-arrow-clockwise"></i> Coba Lagi
+        </button>
+    </div>
+
+    <!-- Section Kiri: Input Form -->
+    <section class="card" id="formCard">
+        <h3 style="margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+            <i class="ph ph-shopping-cart"></i> Tambah Produk
+        </h3>
+
+        <!-- Loading State -->
+        <div id="formLoading" class="loading-overlay">
+            <div class="spinner"></div>
+            <span>Memuat data produk...</span>
+        </div>
+
+        <!-- Form Content (hidden while loading) -->
+        <div id="formContent" style="display: none;">
+            <!-- Kategori -->
+            <div class="form-group">
+                <label for="category" class="form-label">Kategori</label>
+                <div class="input-wrapper">
+                    <i class="ph ph-tag input-icon"></i>
+                    <select id="category" onchange="populateProducts()">
+                        <option value="">-- Pilih Kategori --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Produk -->
+            <div class="form-group">
+                <label for="product" class="form-label">Produk</label>
+                <div class="input-wrapper">
+                    <i class="ph ph-package input-icon"></i>
+                    <select id="product" disabled onchange="onProductSelect()">
+                        <option value="">-- Pilih Produk --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Harga & Jumlah -->
+            <div class="row">
+                <div class="form-group">
+                    <label for="price" class="form-label">Harga (Rp)</label>
+                    <div class="input-wrapper">
+                        <div class="input-icon">
+                            <span class="currency-prefix">Rp</span>
+                        </div>
+                        <input type="text" id="price" placeholder="0" oninput="formatInputRupiah(this)">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="qty" class="form-label">Jumlah</label>
+                    <div class="input-wrapper">
+                        <i class="ph ph-calculator input-icon"></i>
+                        <input type="number" id="qty" value="1" min="1">
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-primary" onclick="addItem()" id="btnAddItem">
+                <i class="ph ph-plus-circle" style="font-size: 1.2rem;"></i> Tambah ke Keranjang
+            </button>
+        </div>
+    </section>
+
+    <!-- Section Kanan: Ringkasan Order -->
+    <section class="card order-section">
+        <div class="order-header">
+            <h3>Ringkasan Pesanan</h3>
+            <div style="font-size: 0.9rem; color: var(--text-muted);">
+                <span id="itemCount">0</span> Item
+            </div>
+        </div>
+
+        <div id="orderItemsContainer" class="order-items-container">
+            <div class="empty-state">
+                <i class="ph ph-basket"></i>
+                <p>Belum ada produk ditambahkan.</p>
+            </div>
+        </div>
+
+        <div class="total-section">
+            <div class="total-row">
+                <span>Total Bayar</span>
+                <span id="grandTotal" style="color: var(--primary);">Rp 0</span>
+            </div>
+        </div>
+
+        <!-- Customer Data Section -->
+        <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);">
+            <h4 style="margin-bottom: 16px; font-weight: 600;">Data Pemesan</h4>
+            
+            <div class="form-group">
+                <label for="customerName" class="form-label">Nama Pasien</label>
+                <div class="input-wrapper">
+                    <i class="ph ph-user input-icon"></i>
+                    <input type="text" id="customerName" placeholder="Masukkan nama pasien">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="targetPhone" class="form-label">WhatsApp Tujuan</label>
+                <div class="input-wrapper">
+                    <i class="ph ph-whatsapp-logo input-icon"></i>
+                    <input type="tel" id="targetPhone" placeholder="Contoh: 628123456789">
+                </div>
+                <small style="display:block; margin-top:4px; color: var(--text-muted); font-size: 0.75rem;">
+                    Gunakan kode negara (62) tanpa tanda +
+                </small>
+            </div>
+
+            <button type="button" class="btn btn-success" onclick="sendToWhatsapp()" id="btnSend">
+                <i class="ph ph-paper-plane-right" style="font-size: 1.2rem;"></i> Kirim Pesanan ke WhatsApp
+            </button>
+
+            <div id="saveIndicator" class="save-indicator">
+                <div class="spinner" style="width: 14px; height: 14px; border-width: 2px;"></div>
+                <span id="saveIndicatorText">Menyimpan ke database...</span>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast">
+    <i class="ph ph-info" id="toastIcon"></i>
+    <span id="toastMessage">Notifikasi</span>
+</div>
+
+<!-- Configuration & API Client -->
+<script src="js/config.js"></script>
+<script src="js/api-client.js"></script>
+
+<script>
+    // ─── State ──────────────────────────────────────────────
+
+    /**
+     * Products data loaded from API.
+     * Structure: { "Kategori": [{ nama, harga }, ...], ... }
+     */
+    let dataProduk = {};
+
+    /**
+     * Fallback hardcoded data (used when API is unreachable).
+     */
+    const dataProdukFallback = {
+        "Perawatan Injeksi & Filler (Suntikan)": [
+            "Botox", "Collagen Stimulator", "Eye Booster", "Filler Bibir Premium", 
+            "Filler Cuping", "Filler Dagu Premium", "Filler Hidung 1/2 cc", "Hormon Anti Acne", 
+            "Injeksi Acne", "Injeksi Brightening", "Injeksi Collagen", "Injeksi Hormon", 
+            "Injeksi Keloid", "Injeksi Melasma", "Meso Paris", "Mikro Botox", 
+            "Remove Filler", "Skin Booster", "Skin Booster Plasma"
+        ],
+        "Tanam Benang (Thread Lift)": [
+            "Benang Collagen", "Tanam Benang Batang Hidung", "Tanam Benang Cuping Hidung", "Tarik benang pipi"
+        ],
+        "Laser & IPL": [
+            "IPL Hair Removal", "IPL Rejuve & Brightening", "Laser Pigment Removal"
+        ],
+        "Infus & Terapi Tubuh": [
+            "Infus Brightening", "Infuse Whitening", "Mesolipo Lengan", "Messolipo", "Slimming Body"
+        ],
+        "Perawatan Wajah & Kulit (Facial)": [
+            "Facial Miracle Glow", "Peeling"
+        ],
+        "Produk Skin Care & Obat (Topikal/Oral)": [
+            "FlawLessCaps (Suplemen)", "Obat Jerawat", "Skin Care Paket Lengkap Premium", 
+            "Skincare Fleur Beauty", "Skincare Miracle Glow"
+        ],
+        "Layanan Medis & Cek Kesehatan": [
+            "Bedah Minor Dan Rawat Luka", "Cek Asam Urat", "Cek Kolestrol"
+        ],
+        "Paket & Penjualan": [
+            "Paket Bundling", "Paket Reseller Fleur Beauty"
+        ],
+        "Administrasi, Alat & Lain-Lain": [
+            "Biaya Tambahan", "Jasa Infus", "Penjepit hidung", "Subsisi", 
+            "Subsisi Grow Faktor & Stem Cell", "Subsisi Plasma Booster"
+        ]
+    };
+
+    /** Products with default prices from API */
+    let productPriceMap = {};
+
+    /** Shopping cart */
+    let cart = [];
+
+    /** API connection status */
+    let isApiConnected = false;
+
+    // ─── Initialization ─────────────────────────────────────
+
+    window.onload = async function() {
+        if (APP_CONFIG.USE_API_FOR_PRODUCTS) {
+            await loadProductsFromApi();
+        } else {
+            useFallbackData();
+        }
+    };
+
+    /**
+     * Load products from the API via Cloudflare Workers.
+     */
+    async function loadProductsFromApi() {
+        showFormLoading(true);
+        hideErrorBanner();
+
+        try {
+            // Fetch products from API
+            const products = await apiClient.getProducts();
+
+            if (products && products.length > 0) {
+                // Transform API data to our format
+                dataProduk = {};
+                productPriceMap = {};
+
+                products.forEach(p => {
+                    const kategori = p.kategori || 'Lainnya';
+                    const nama = p.nama || '';
+                    const harga = parseFloat(p.harga) || 0;
+
+                    if (!dataProduk[kategori]) {
+                        dataProduk[kategori] = [];
+                    }
+
+                    dataProduk[kategori].push({ nama, harga });
+                    productPriceMap[nama] = harga;
+                });
+
+                setConnectionStatus(true);
+                showToast('Data produk berhasil dimuat dari server.', 'success');
+            } else {
+                // API returned empty, use fallback
+                console.warn('API returned empty products, using fallback data');
+                useFallbackData();
+                setConnectionStatus(false, 'Data kosong, menggunakan data lokal');
+            }
+
+        } catch (err) {
+            console.error('Failed to load products from API:', err);
+            // Use fallback data
+            useFallbackData();
+            setConnectionStatus(false, 'Offline — menggunakan data lokal');
+            showErrorBanner('Gagal memuat data produk dari server. Menggunakan data offline.');
+        }
+
+        populateCategories();
+        showFormLoading(false);
+    }
+
+    /**
+     * Use hardcoded fallback data.
+     */
+    function useFallbackData() {
+        dataProduk = {};
+        productPriceMap = {};
+
+        for (const [kategori, produkList] of Object.entries(dataProdukFallback)) {
+            dataProduk[kategori] = produkList.map(nama => ({
+                nama: nama,
+                harga: 0  // No default price in fallback
+            }));
+        }
+
+        populateCategories();
+        showFormLoading(false);
+    }
+
+    /**
+     * Retry loading products from API.
+     */
+    async function retryLoadProducts() {
+        apiClient.clearCache();
+        await loadProductsFromApi();
+    }
+
+    // ─── UI State Helpers ───────────────────────────────────
+
+    function showFormLoading(show) {
+        document.getElementById('formLoading').style.display = show ? 'flex' : 'none';
+        document.getElementById('formContent').style.display = show ? 'none' : 'block';
+    }
+
+    function setConnectionStatus(online, customText) {
+        const badge = document.getElementById('connectionStatus');
+        const text = document.getElementById('statusText');
+        isApiConnected = online;
+
+        badge.className = `status-badge ${online ? 'online' : 'offline'}`;
+        text.textContent = customText || (online ? 'Terhubung ke server' : 'Mode offline');
+    }
+
+    function showErrorBanner(message) {
+        const banner = document.getElementById('errorBanner');
+        document.getElementById('errorBannerMessage').textContent = message;
+        banner.classList.add('visible');
+    }
+
+    function hideErrorBanner() {
+        document.getElementById('errorBanner').classList.remove('visible');
+    }
+
+    function setSaveIndicator(state, text) {
+        const indicator = document.getElementById('saveIndicator');
+        const indicatorText = document.getElementById('saveIndicatorText');
+
+        indicator.className = `save-indicator ${state}`;
+        if (text) indicatorText.textContent = text;
+    }
+
+    // ─── Form Logic ─────────────────────────────────────────
+
+    function populateCategories() {
+        const categorySelect = document.getElementById('category');
+        categorySelect.innerHTML = '<option value="">-- Pilih Kategori --</option>';
+
+        for (let cat in dataProduk) {
+            let option = document.createElement('option');
+            option.value = cat;
+            option.text = cat;
+            categorySelect.add(option);
+        }
+    }
+
+    function populateProducts() {
+        const categorySelect = document.getElementById('category');
+        const productSelect = document.getElementById('product');
+        const selectedCategory = categorySelect.value;
+
+        productSelect.innerHTML = '<option value="">-- Pilih Produk --</option>';
+        
+        if (selectedCategory && dataProduk[selectedCategory]) {
+            productSelect.disabled = false;
+            dataProduk[selectedCategory].forEach(prod => {
+                const prodName = typeof prod === 'string' ? prod : prod.nama;
+                let option = document.createElement('option');
+                option.value = prodName;
+                option.text = prodName;
+                productSelect.add(option);
+            });
+        } else {
+            productSelect.disabled = true;
+        }
+
+        // Reset price when category changes
+        document.getElementById('price').value = '';
+    }
+
+    /**
+     * When a product is selected, auto-fill the default price if available.
+     */
+    function onProductSelect() {
+        const productName = document.getElementById('product').value;
+        const priceInput = document.getElementById('price');
+
+        if (productName && productPriceMap[productName]) {
+            const defaultPrice = productPriceMap[productName];
+            if (defaultPrice > 0) {
+                priceInput.value = defaultPrice.toLocaleString('id-ID');
+            }
+        }
+    }
+
+    function showToast(message, type = 'error') {
+        const toast = document.getElementById("toast");
+        const toastIcon = document.getElementById("toastIcon");
+        const toastMessage = document.getElementById("toastMessage");
+
+        toast.className = "show " + type;
+        toastMessage.innerText = message;
+        
+        if(type === 'success') {
+            toastIcon.className = "ph ph-check-circle";
+        } else {
+            toastIcon.className = "ph ph-warning-circle";
+        }
+
+        setTimeout(function(){ 
+            toast.className = toast.className.replace("show", ""); 
+        }, 3000);
+    }
+
+    function addItem() {
+        const category = document.getElementById('category').value;
+        const product = document.getElementById('product').value;
+        const priceInput = document.getElementById('price').value;
+        const priceClean = priceInput.replace(/\./g, '').replace(',', '.');
+        const price = parseFloat(priceClean);
+        const qty = parseInt(document.getElementById('qty').value);
+
+        if (!category || !product) {
+            showToast("Mohon pilih Kategori dan Produk terlebih dahulu.");
+            return;
+        }
+        if (isNaN(price) || price < 0) {
+            showToast("Mohon isi harga dengan benar.");
+            return;
+        }
+
+        const subtotal = price * qty;
+        
+        cart.push({
+            category,
+            product,
+            price,
+            qty,
+            subtotal
+        });
+
+        updateCartUI();
+        
+        // Reset inputs
+        document.getElementById('product').value = "";
+        document.getElementById('price').value = "";
+        document.getElementById('qty').value = "1";
+    }
+
+    function formatRupiah(angka) {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(angka);
+    }
+    
+    function formatInputRupiah(input) {
+        let value = input.value.replace(/[^\d]/g, '');
+        
+        if (value !== '') {
+            const numberValue = parseInt(value, 10);
+            input.value = numberValue.toLocaleString('id-ID');
+        } else {
+            input.value = '';
+        }
+    }
+
+    function updateCartUI() {
+        const container = document.getElementById('orderItemsContainer');
+        const itemCount = document.getElementById('itemCount');
+        const grandTotalEl = document.getElementById('grandTotal');
+        
+        container.innerHTML = '';
+        
+        if (cart.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="ph ph-basket"></i>
+                    <p>Belum ada produk ditambahkan.</p>
+                </div>
+            `;
+            itemCount.innerText = "0";
+            grandTotalEl.innerText = formatRupiah(0);
+            return;
+        }
+
+        let total = 0;
+
+        cart.forEach((item, index) => {
+            total += item.subtotal;
+            
+            const itemEl = document.createElement('div');
+            itemEl.className = 'order-item';
+            itemEl.innerHTML = `
+                <div class="item-info">
+                    <span class="item-name">${item.product}</span>
+                    <span class="item-meta">${item.category}</span>
+                    <span class="item-calc">${item.qty} x ${formatRupiah(item.price)}</span>
+                </div>
+                <div class="item-actions">
+                    <span class="item-total">${formatRupiah(item.subtotal)}</span>
+                    <button class="btn btn-outline-danger" onclick="removeItem(${index})">
+                        <i class="ph ph-trash"></i> Hapus
+                    </button>
+                </div>
+            `;
+            container.appendChild(itemEl);
+        });
+
+        itemCount.innerText = cart.length;
+        grandTotalEl.innerText = formatRupiah(total);
+    }
+
+    function removeItem(index) {
+        cart.splice(index, 1);
+        updateCartUI();
+        showToast("Produk dihapus dari keranjang.", "success");
+    }
+
+    // ─── Send Order ─────────────────────────────────────────
+
+    async function sendToWhatsapp() {
+        if (cart.length === 0) {
+            showToast("Keranjang pesanan masih kosong.");
+            return;
+        }
+
+        const name = document.getElementById('customerName').value;
+        const phone = document.getElementById('targetPhone').value;
+
+        if (!name || !phone) {
+            showToast("Mohon lengkapi data pemesan (Nama & WhatsApp).");
+            return;
+        }
+
+        // Disable button while processing
+        const btnSend = document.getElementById('btnSend');
+        btnSend.disabled = true;
+        btnSend.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div> Memproses...';
+
+        let total = 0;
+        cart.forEach(item => { total += item.subtotal; });
+
+        // ── Step 1: Save to Google Sheets (if enabled) ──
+        let orderId = null;
+
+        if (APP_CONFIG.SAVE_TO_SHEETS && isApiConnected) {
+            try {
+                setSaveIndicator('saving', 'Menyimpan pesanan ke database...');
+
+                const orderResult = await apiClient.createOrder({
+                    namaPasien: name,
+                    whatsapp: phone,
+                    items: cart.map(item => ({
+                        product: item.product,
+                        category: item.category,
+                        price: item.price,
+                        qty: item.qty,
+                        subtotal: item.subtotal
+                    })),
+                    total: total
+                });
+
+                orderId = orderResult.orderId;
+                setSaveIndicator('saved', `Tersimpan! ID: ${orderId}`);
+                showToast(`Pesanan disimpan (${orderId})`, 'success');
+
+            } catch (err) {
+                console.error('Failed to save order:', err);
+                setSaveIndicator('error', 'Gagal menyimpan ke database');
+                // Don't block WhatsApp — still send the message
+            }
+        }
+
+        // ── Step 2: Send to WhatsApp ──
+        let message = `*PESANAN KLINIK BARU*\n`;
+        if (orderId) {
+            message += `ID: ${orderId}\n`;
+        }
+        message += `Nama Pasien: ${name}\n`;
+        message += `--------------------------------\n`;
+        
+        cart.forEach(item => {
+            message += `- ${item.product} (${item.qty}x)\n`;
+            message += `  @ ${formatRupiah(item.price)} = ${formatRupiah(item.subtotal)}\n`;
+        });
+        
+        message += `--------------------------------\n`;
+        message += `*TOTAL BAYAR: ${formatRupiah(total)}*`;
+
+        const encodedMessage = encodeURIComponent(message);
+        const waLink = `https://wa.me/${phone}?text=${encodedMessage}`;
+        
+        window.open(waLink, '_blank');
+
+        // Reset button
+        btnSend.disabled = false;
+        btnSend.innerHTML = '<i class="ph ph-paper-plane-right" style="font-size: 1.2rem;"></i> Kirim Pesanan ke WhatsApp';
+
+        showToast("Membuka WhatsApp...", "success");
+
+        // Clear cart after successful send
+        setTimeout(() => {
+            cart = [];
+            updateCartUI();
+            document.getElementById('customerName').value = '';
+            document.getElementById('targetPhone').value = '';
+            setSaveIndicator('', '');
+        }, 2000);
+    }
+</script>
+</body>
+</html>

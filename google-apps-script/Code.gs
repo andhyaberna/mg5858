@@ -38,7 +38,7 @@ const SHEET_ORDERS = 'Orders';
  */
 function validateApiKey(e) {
   const props = PropertiesService.getScriptProperties();
-  const validKey = props.getProperty('API_KEY');
+  const validKey = props.getProperty('GAS_API_KEY') || props.getProperty('API_KEY');
 
   // If no API_KEY is set in properties, skip validation (dev mode)
   if (!validKey) {
@@ -66,6 +66,81 @@ function timingSafeEqual(a, b) {
     result |= (a.charCodeAt(i) || 0) ^ b.charCodeAt(i);
   }
   return result === 0;
+}
+
+function getScopeFromRequest(e) {
+  return (e.parameter && e.parameter.scope) ? String(e.parameter.scope) : '';
+}
+
+function isScopeAllowed(requestScope, requiredScope) {
+  if (requiredScope === 'public') return requestScope === 'public' || requestScope === 'admin';
+  if (requiredScope === 'admin') return requestScope === 'admin';
+  return false;
+}
+
+function getRequiredScopeForAction(action) {
+  switch (action) {
+    case 'getProducts':
+    case 'getCategories':
+    case 'createOrder':
+    case 'health':
+      return 'public';
+    case 'getOrders':
+    case 'getOrderById':
+    case 'addProduct':
+    case 'updateProduct':
+    case 'deleteProduct':
+      return 'admin';
+    default:
+      return 'admin';
+  }
+}
+
+function verifyEdgeSignature(e, method, action, bodyString) {
+  const props = PropertiesService.getScriptProperties();
+  const secret = props.getProperty('EDGE_SIGNING_SECRET');
+  if (!secret) {
+    return { ok: true };
+  }
+
+  const ts = (e.parameter && e.parameter.ts) ? String(e.parameter.ts) : '';
+  const nonce = (e.parameter && e.parameter.nonce) ? String(e.parameter.nonce) : '';
+  const sig = (e.parameter && e.parameter.sig) ? String(e.parameter.sig) : '';
+  const scope = getScopeFromRequest(e);
+
+  if (!ts || !nonce || !sig || !scope) {
+    return { ok: false, error: 'Signature diperlukan.', code: 401 };
+  }
+
+  const tsNum = parseInt(ts, 10);
+  if (!tsNum || Math.abs(Math.floor(Date.now() / 1000) - tsNum) > 300) {
+    return { ok: false, error: 'Signature kadaluarsa.', code: 401 };
+  }
+
+  const bodyHash = bodyString ? sha256Base64Url(bodyString) : '';
+  const payload = `${ts}.${nonce}.${method}.${action}.${scope}.${bodyHash}`;
+  const expectedSig = hmacSha256Base64Url(secret, payload);
+
+  if (!timingSafeEqual(sig, expectedSig)) {
+    return { ok: false, error: 'Signature tidak valid.', code: 401 };
+  }
+
+  return { ok: true, scope };
+}
+
+function sha256Base64Url(str) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, str, Utilities.Charset.UTF_8);
+  return base64UrlEncode(bytes);
+}
+
+function hmacSha256Base64Url(secret, message) {
+  const sigBytes = Utilities.computeHmacSha256Signature(message, secret, Utilities.Charset.UTF_8);
+  return base64UrlEncode(sigBytes);
+}
+
+function base64UrlEncode(bytes) {
+  const base64 = Utilities.base64Encode(bytes);
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
 // ─── Response Helpers ───────────────────────────────────────
@@ -114,6 +189,16 @@ function doGet(e) {
     }
 
     const action = (e.parameter && e.parameter.action) || '';
+    const sigCheck = verifyEdgeSignature(e, 'GET', action, '');
+    if (!sigCheck.ok) {
+      return jsonError(sigCheck.error, sigCheck.code);
+    }
+
+    const scope = sigCheck.scope || getScopeFromRequest(e);
+    const requiredScope = getRequiredScopeForAction(action);
+    if (!isScopeAllowed(scope, requiredScope)) {
+      return jsonError('Akses ditolak.', 403);
+    }
 
     switch (action) {
       case 'getProducts':
@@ -156,15 +241,27 @@ function doPost(e) {
 
     // Parse POST body
     let body = {};
+    let rawBody = '';
     if (e.postData && e.postData.contents) {
       try {
-        body = JSON.parse(e.postData.contents);
+        rawBody = e.postData.contents;
+        body = JSON.parse(rawBody);
       } catch (parseErr) {
         return jsonError('Request body bukan JSON yang valid.', 400);
       }
     }
 
     const action = body.action || (e.parameter && e.parameter.action) || '';
+    const sigCheck = verifyEdgeSignature(e, 'POST', action, rawBody || JSON.stringify(body || {}));
+    if (!sigCheck.ok) {
+      return jsonError(sigCheck.error, sigCheck.code);
+    }
+
+    const scope = sigCheck.scope || getScopeFromRequest(e);
+    const requiredScope = getRequiredScopeForAction(action);
+    if (!isScopeAllowed(scope, requiredScope)) {
+      return jsonError('Akses ditolak.', 403);
+    }
 
     switch (action) {
       case 'createOrder':
@@ -379,9 +476,9 @@ function handleUpdateProduct(body) {
   }
 
   const updateData = {};
-  if (body.kategori !== undefined) updateData['Kategori'] = body.kategori;
-  if (body.nama !== undefined) updateData['Nama Produk'] = body.nama;
-  if (body.harga !== undefined) updateData['Harga Default'] = parseFloat(body.harga) || 0;
+  if (body.kategori !== undefined) updateData['Kategori'] = sanitizeSheetText(String(body.kategori).trim(), 100);
+  if (body.nama !== undefined) updateData['Nama Produk'] = sanitizeSheetText(String(body.nama).trim(), 150);
+  if (body.harga !== undefined) updateData['Harga Default'] = normalizeMoney(body.harga);
 
   if (Object.keys(updateData).length === 0) {
     return jsonError('Tidak ada data yang akan di-update. Kirim kategori, nama, atau harga.', 400);
@@ -402,9 +499,9 @@ function handleAddProduct(body) {
   }
 
   const productData = {
-    'Kategori': String(body.kategori).trim(),
-    'Nama Produk': String(body.nama).trim(),
-    'Harga Default': parseFloat(body.harga) || 0
+    'Kategori': sanitizeSheetText(String(body.kategori).trim(), 100),
+    'Nama Produk': sanitizeSheetText(String(body.nama).trim(), 150),
+    'Harga Default': normalizeMoney(body.harga)
   };
 
   const rowNum = appendRow(SHEET_PRODUK, productData);
@@ -439,6 +536,45 @@ function safeJsonParse(str) {
   }
 }
 
+function sanitizeText(input, maxLen) {
+  if (input === null || input === undefined) return '';
+  const s = String(input)
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s) return '';
+  return maxLen ? s.slice(0, maxLen) : s;
+}
+
+function sanitizeSheetText(input, maxLen) {
+  const s = sanitizeText(input, maxLen);
+  if (!s) return '';
+  const first = s[0];
+  if (first === '=' || first === '+' || first === '-' || first === '@') {
+    return `'${s}`;
+  }
+  return s;
+}
+
+function normalizeMoney(value) {
+  const num = parseFloat(value);
+  if (isNaN(num) || num < 0 || num > 1000000000) return 0;
+  return Math.round(num);
+}
+
+function normalizeWhatsApp(input) {
+  const raw = sanitizeText(input, 25).replace(/[^\d+]/g, '');
+  if (!raw) return '';
+
+  let digits = raw;
+  if (digits.startsWith('+')) digits = digits.slice(1);
+  if (digits.startsWith('08')) digits = '62' + digits.slice(1);
+  if (digits.startsWith('8')) digits = '62' + digits;
+
+  if (!/^62\d{8,14}$/.test(digits)) return '';
+  return digits;
+}
+
 // ─── Test Function ──────────────────────────────────────────
 
 /**
@@ -447,36 +583,56 @@ function safeJsonParse(str) {
  */
 function testEndpoints() {
   Logger.log('=== Testing MG Invoice API ===');
+  const props = PropertiesService.getScriptProperties();
+  const gasKey = props.getProperty('GAS_API_KEY') || props.getProperty('API_KEY') || '';
+  const signingSecret = props.getProperty('EDGE_SIGNING_SECRET') || '';
+
+  function buildParams(method, action, scope, bodyString) {
+    const p = { action: action, key: gasKey, scope: scope };
+    if (!signingSecret) return p;
+
+    const ts = String(Math.floor(Date.now() / 1000));
+    const nonce = Utilities.getUuid().replace(/-/g, '').slice(0, 32);
+    const bodyHash = bodyString ? sha256Base64Url(bodyString) : '';
+    const payload = `${ts}.${nonce}.${method}.${action}.${scope}.${bodyHash}`;
+    const sig = hmacSha256Base64Url(signingSecret, payload);
+
+    p.ts = ts;
+    p.nonce = nonce;
+    p.sig = sig;
+    return p;
+  }
 
   // Test 1: Health check
-  const healthResult = doGet({ parameter: { action: 'health', key: '' } });
+  const healthResult = doGet({ parameter: buildParams('GET', 'health', 'public', '') });
   Logger.log('Health: ' + healthResult.getContent());
 
   // Test 2: Get categories
-  const catResult = doGet({ parameter: { action: 'getCategories', key: '' } });
+  const catResult = doGet({ parameter: buildParams('GET', 'getCategories', 'public', '') });
   Logger.log('Categories: ' + catResult.getContent());
 
   // Test 3: Get products
-  const prodResult = doGet({ parameter: { action: 'getProducts', key: '' } });
+  const prodResult = doGet({ parameter: buildParams('GET', 'getProducts', 'public', '') });
   Logger.log('Products: ' + prodResult.getContent());
 
   // Test 4: Get orders
-  const orderResult = doGet({ parameter: { action: 'getOrders', key: '' } });
+  const orderResult = doGet({ parameter: buildParams('GET', 'getOrders', 'admin', '') });
   Logger.log('Orders: ' + orderResult.getContent());
 
   // Test 5: Create order
+  const createBody = JSON.stringify({
+    action: 'createOrder',
+    namaPasien: '[TEST] Pasien Uji Coba',
+    whatsapp: '628123456789',
+    items: [
+      { product: 'Botox', category: 'Perawatan Injeksi', price: 500000, qty: 1, subtotal: 500000 }
+    ],
+    total: 500000
+  });
   const createResult = doPost({
-    parameter: { key: '' },
+    parameter: buildParams('POST', 'createOrder', 'public', createBody),
     postData: {
-      contents: JSON.stringify({
-        action: 'createOrder',
-        namaPasien: '[TEST] Pasien Uji Coba',
-        whatsapp: '628123456789',
-        items: [
-          { product: 'Botox', category: 'Perawatan Injeksi', price: 500000, qty: 1, subtotal: 500000 }
-        ],
-        total: 500000
-      })
+      contents: createBody
     }
   });
   Logger.log('Create Order: ' + createResult.getContent());

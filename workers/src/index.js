@@ -15,8 +15,8 @@
  * ============================================================
  */
 
-import { handlePreflight, addCorsHeaders } from './cors.js';
-import { validateApiKey, checkRateLimit, rateLimitResponse, addRateLimitHeaders } from './auth.js';
+import { handlePreflight, addCorsHeaders, isOriginAllowed } from './cors.js';
+import { validateApiKey, isAuthorizedScope, checkRateLimit, rateLimitResponse, addRateLimitHeaders } from './auth.js';
 import { getCachedResponse, setCachedResponse } from './cache.js';
 import { matchRoute, forwardToGAS, getRouteList } from './router.js';
 
@@ -36,6 +36,15 @@ export default {
         return handlePreflight(request, env);
       }
 
+      const origin = request.headers.get('Origin');
+      if (origin && !isOriginAllowed(origin, env)) {
+        const forbidden = new Response(JSON.stringify({
+          success: false,
+          error: { message: 'Origin tidak diizinkan.', code: 403 }
+        }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+        return addCorsHeaders(forbidden, request, env);
+      }
+
       // ── Step 2: Rate Limiting ──────────────────────────
       const rateLimit = checkRateLimit(request, env);
       if (!rateLimit.allowed) {
@@ -43,25 +52,18 @@ export default {
         return addCorsHeaders(rlResponse, request, env);
       }
 
-      // ── Step 3: Authentication ─────────────────────────
-      const auth = validateApiKey(request, env);
-      if (!auth.valid) {
-        const authResponse = new Response(JSON.stringify({
-          success: false,
-          error: {
-            message: auth.error,
-            code: 401
-          }
-        }), {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' }
-        });
-        return addCorsHeaders(authResponse, request, env);
-      }
-
-      // ── Step 4: API Root — Show available endpoints ────
+      // ── Step 3: API Root — Show available endpoints ────
       const url = new URL(request.url);
       if (url.pathname === '/api' || url.pathname === '/api/') {
+        const auth = validateApiKey(request, env);
+        if (!auth.valid) {
+          const authResponse = new Response(JSON.stringify({
+            success: false,
+            error: { message: auth.error, code: 401 }
+          }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return addCorsHeaders(authResponse, request, env);
+        }
+
         const infoResponse = new Response(JSON.stringify({
           success: true,
           message: 'MG Invoice API v1.0',
@@ -75,7 +77,7 @@ export default {
         return addCorsHeaders(withRl, request, env);
       }
 
-      // ── Step 5: Route Matching ─────────────────────────
+      // ── Step 4: Route Matching ─────────────────────────
       const routeMatch = matchRoute(request);
 
       if (!routeMatch) {
@@ -93,6 +95,26 @@ export default {
         return addCorsHeaders(notFoundResponse, request, env);
       }
 
+      // ── Step 5: Authentication + Authorization ─────────
+      const auth = validateApiKey(request, env);
+      if (!auth.valid) {
+        const authResponse = new Response(JSON.stringify({
+          success: false,
+          error: { message: auth.error, code: 401 }
+        }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+        return addCorsHeaders(authResponse, request, env);
+      }
+
+      const requiredScope = routeMatch.route.requiredScope || 'public';
+      if (!isAuthorizedScope(auth.scope, requiredScope)) {
+        const denied = new Response(JSON.stringify({
+          success: false,
+          error: { message: 'Akses ditolak.', code: 403 }
+        }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+        const withRl = addRateLimitHeaders(denied, rateLimit);
+        return addCorsHeaders(withRl, request, env);
+      }
+
       // ── Step 6: Cache Check (GET only) ─────────────────
       if (request.method === 'GET') {
         const cachedResponse = await getCachedResponse(request, env);
@@ -103,7 +125,7 @@ export default {
       }
 
       // ── Step 7: Forward to Google Apps Script ──────────
-      let response = await forwardToGAS(request, env, routeMatch);
+      let response = await forwardToGAS(request, env, routeMatch, auth);
 
       // ── Step 8: Cache Store (GET only) ─────────────────
       if (request.method === 'GET' && response.status === 200) {

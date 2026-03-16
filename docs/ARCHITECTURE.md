@@ -180,7 +180,7 @@ Request masuk
 | `src/auth.js` | **Auth & Rate Limit** — Validasi API key (support header, Bearer, query param). Rate limiting 60 req/menit per IP dengan timing-safe comparison |
 | `src/cache.js` | **Caching** — Menggunakan Cloudflare Cache API. Cache GET 5 menit, auto-invalidate setelah POST/PUT/DELETE |
 | `src/cors.js` | **CORS & Security** — Handle preflight, configurable allowed origins, security headers (X-Frame-Options, CSP, dll) |
-| `wrangler.jsonc` | **Config** — Nama worker, environment variables (GAS_URL, API_KEY, origins, cache TTL) |
+| `wrangler.jsonc` | **Config** — Nama worker, environment variables (GAS_URL, PUBLIC_API_KEY, ADMIN_API_KEY, GAS_API_KEY, EDGE_SIGNING_SECRET, origins, cache TTL) |
 | `package.json` | **Dependencies** — Wrangler CLI untuk dev & deploy |
 
 ### URL Mapping (Router)
@@ -301,10 +301,11 @@ Browser                  Cloudflare Workers              Google Apps Script     
 
 | Layer | Mekanisme | Lokasi |
 |-------|-----------|--------|
-| **API Key** | Setiap request harus kirim key via header `X-API-Key` | Workers `auth.js` + GAS `Code.gs` |
+| **Authentication** | API key via header `X-API-Key` + timing-safe compare | Workers `auth.js` + GAS `Code.gs` |
+| **Authorization** | Scope `public/admin` per endpoint/action | Workers `index.js`/`router.js` + GAS `Code.gs` |
+| **Edge Signature** | HMAC signature Worker → GAS untuk mencegah tampering scope | Workers `router.js` + GAS `Code.gs` |
 | **Rate Limiting** | 60 request/menit per IP address | Workers `auth.js` |
 | **CORS** | Hanya origin yang di-whitelist yang bisa akses | Workers `cors.js` |
 | **Security Headers** | X-Frame-Options, X-Content-Type-Options, XSS Protection | Workers `cors.js` |
-| **Timing-Safe Compare** | Perbandingan API key anti timing attack | Workers `auth.js` |
 | **Input Validation** | Validasi required fields dan tipe data | GAS `Code.gs` |
 | **Error Masking** | Error detail internal tidak di-expose ke client | Workers `index.js` |

@@ -16,7 +16,7 @@ const APP_CONFIG = {
   // e.g., 'https://mg-invoice-api.your-subdomain.workers.dev'
   API_BASE_URL: 'https://mg-invoice-api.your-subdomain.workers.dev',
 
-  // API Key — must match the one in wrangler.jsonc / GAS Script Properties
+  // API Key — gunakan PUBLIC_API_KEY (scope public). Jangan taruh ADMIN_API_KEY di frontend.
   API_KEY: 'your-secret-api-key-change-this',
 
   // ── Cache Settings ────────────────────────────────────

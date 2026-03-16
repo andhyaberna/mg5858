@@ -72,10 +72,11 @@ Buat sheet baru (tab kedua) dengan nama **`Orders`** dan header:
 | Property | Value |
 |----------|-------|
 | `SPREADSHEET_ID` | ID spreadsheet Anda |
-| `API_KEY` | Buat secret key (contoh: `mginv-2024-s3cr3tK3y!`) |
+| `GAS_API_KEY` | Key inter-service (Workers → GAS). Contoh: `mginv-gas-2024-...` |
+| `EDGE_SIGNING_SECRET` | Secret HMAC untuk signature (disarankan). Contoh: `mginv-edge-2024-...` |
 
 > [!CAUTION]
-> Jangan share API key ke publik. Gunakan kombinasi huruf, angka, dan simbol yang kuat.
+> Jangan share key/secret ke publik. Gunakan kombinasi huruf, angka, dan simbol yang kuat.
 
 ### Test Endpoints
 
@@ -117,7 +118,10 @@ wrangler login   # Login ke akun Cloudflare
 {
   "vars": {
     "GAS_URL": "https://script.google.com/macros/s/YOUR_ACTUAL_DEPLOYMENT_ID/exec",
-    "API_KEY": "mginv-2024-s3cr3tK3y!",  // Harus sama dengan di Script Properties
+    "GAS_API_KEY": "mginv-gas-2024-...",       // Harus sama dengan GAS Script Properties (GAS_API_KEY)
+    "PUBLIC_API_KEY": "mginv-public-2024-...", // Boleh ditaruh di frontend (scope public)
+    "ADMIN_API_KEY": "mginv-admin-2024-...",   // Jangan taruh di frontend (scope admin)
+    "EDGE_SIGNING_SECRET": "mginv-edge-2024-...", // Harus sama dengan GAS Script Properties (EDGE_SIGNING_SECRET)
     "ALLOWED_ORIGINS": "https://yourdomain.com,http://localhost:8080",
     "CACHE_TTL": "300",
     "RATE_LIMIT_MAX": "60",
@@ -138,16 +142,19 @@ npm run dev    # Jalankan dev server di localhost:8787
 
 ```bash
 # Health check
-curl http://localhost:8787/api/health -H "X-API-Key: mginv-2024-s3cr3tK3y!"
+curl http://localhost:8787/api/health -H "X-API-Key: mginv-public-2024-..."
 
 # Get products
-curl http://localhost:8787/api/products -H "X-API-Key: mginv-2024-s3cr3tK3y!"
+curl http://localhost:8787/api/products -H "X-API-Key: mginv-public-2024-..."
 
 # Create test order
 curl -X POST http://localhost:8787/api/orders \
-  -H "X-API-Key: mginv-2024-s3cr3tK3y!" \
+  -H "X-API-Key: mginv-public-2024-..." \
   -H "Content-Type: application/json" \
   -d '{"namaPasien":"Test","whatsapp":"628123","items":[{"product":"Botox","price":500000,"qty":1,"subtotal":500000}],"total":500000}'
+
+# Admin-only endpoint (orders list)
+curl http://localhost:8787/api/orders -H "X-API-Key: mginv-admin-2024-..."
 ```
 
 ### Deploy ke Production
@@ -168,7 +175,7 @@ Buka `js/config.js` dan update:
 ```javascript
 const APP_CONFIG = {
   API_BASE_URL: 'https://mg-invoice-api.YOUR-SUBDOMAIN.workers.dev',
-  API_KEY: 'mginv-2024-s3cr3tK3y!',  // Harus sama
+  API_KEY: 'mginv-public-2024-...',  // Gunakan PUBLIC_API_KEY (scope public)
   // ...
 };
 ```
@@ -196,7 +203,7 @@ js/api-client.js
 | Problem | Solution |
 |---------|----------|
 | Status "Offline" | Cek `API_BASE_URL` di config.js, pastikan Workers sudah deployed |
-| 401 Unauthorized | API key tidak cocok antara config.js ↔ wrangler.jsonc ↔ Script Properties |
+| 401 Unauthorized | Key tidak cocok. Cek `PUBLIC_API_KEY` (frontend) dan `GAS_API_KEY/EDGE_SIGNING_SECRET` (Workers ↔ GAS) |
 | 502 Bad Gateway | GAS URL salah atau deployment expired. Re-deploy Apps Script |
 | CORS Error | Tambahkan origin Anda di `ALLOWED_ORIGINS` di wrangler.jsonc |
 | Empty products | Pastikan sheet "Produk" memiliki data dan header yang benar |

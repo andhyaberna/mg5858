@@ -18,14 +18,12 @@ const rateLimitStore = new Map();
  *
  * @param {Request} request
  * @param {Object} env - Worker environment
- * @returns {{ valid: boolean, error?: string }}
+ * @returns {{ valid: boolean, scope?: 'public'|'admin', error?: string }}
  */
 export function validateApiKey(request, env) {
-  const apiKey = env.API_KEY;
-
-  // If no API key is configured, skip auth (dev mode)
-  if (!apiKey || apiKey === 'your-secret-api-key-change-this') {
-    return { valid: true };
+  const authConfig = getClientAuthConfig(env);
+  if (!authConfig.enforced) {
+    return { valid: true, scope: 'admin' };
   }
 
   // Check X-API-Key header first
@@ -52,15 +50,22 @@ export function validateApiKey(request, env) {
     };
   }
 
-  // Constant-time comparison to prevent timing attacks
-  if (!timingSafeEqual(requestKey, apiKey)) {
-    return {
-      valid: false,
-      error: 'API key tidak valid.'
-    };
+  const scopesToCheck = authConfig.scopes;
+  for (const scope of Object.keys(scopesToCheck)) {
+    const secret = scopesToCheck[scope];
+    if (typeof secret !== 'string' || !secret) continue;
+    if (timingSafeEqual(requestKey, secret)) {
+      return { valid: true, scope };
+    }
   }
 
-  return { valid: true };
+  return { valid: false, error: 'API key tidak valid.' };
+}
+
+export function isAuthorizedScope(clientScope, requiredScope) {
+  if (requiredScope === 'public') return clientScope === 'public' || clientScope === 'admin';
+  if (requiredScope === 'admin') return clientScope === 'admin';
+  return false;
 }
 
 /**
@@ -190,4 +195,37 @@ function cleanupRateLimitStore(windowMs) {
       rateLimitStore.delete(key);
     }
   }
+}
+
+function getClientAuthConfig(env) {
+  const legacyKey = env.API_KEY;
+  const publicKey = env.PUBLIC_API_KEY || env.API_KEY_PUBLIC || env.API_KEY_READ;
+  const adminKey = env.ADMIN_API_KEY || env.API_KEY_ADMIN || env.API_KEY_WRITE;
+
+  const enforced =
+    (!!legacyKey && legacyKey !== 'your-secret-api-key-change-this') ||
+    !!publicKey ||
+    !!adminKey;
+
+  if (!enforced) {
+    return { enforced: false, scopes: {} };
+  }
+
+  if (adminKey || publicKey) {
+    return {
+      enforced: true,
+      scopes: {
+        admin: adminKey || '',
+        public: publicKey || ''
+      }
+    };
+  }
+
+  return {
+    enforced: true,
+    scopes: {
+      admin: legacyKey,
+      public: legacyKey
+    }
+  };
 }

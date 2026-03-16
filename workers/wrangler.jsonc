@@ -6,10 +6,14 @@
   // Environment variables — update these before deploying
   "vars": {
     "GAS_URL": "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec",
-    "API_KEY": "your-secret-api-key-change-this",
+    "GAS_API_KEY": "your-secret-api-key-change-this",
+    "PUBLIC_API_KEY": "your-public-api-key-change-this",
+    "ADMIN_API_KEY": "your-admin-api-key-change-this",
+    "EDGE_SIGNING_SECRET": "your-edge-signing-secret-change-this",
     "ALLOWED_ORIGINS": "https://yourdomain.com,http://localhost:8080",
     "CACHE_TTL": "300",
     "RATE_LIMIT_MAX": "60",
-    "RATE_LIMIT_WINDOW": "60"
+    "RATE_LIMIT_WINDOW": "60",
+    "MAX_BODY_BYTES": "102400"
   }
 }

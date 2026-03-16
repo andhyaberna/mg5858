@@ -52,11 +52,20 @@ Output: `https://mg-invoice-api.YOUR-SUBDOMAIN.workers.dev`
 Untuk keamanan, gunakan **secrets** (bukan vars di wrangler.jsonc) untuk production:
 
 ```bash
-wrangler secret put API_KEY
-# Masukkan API key saat diminta
-
 wrangler secret put GAS_URL
 # Masukkan Google Apps Script URL
+
+wrangler secret put GAS_API_KEY
+# Masukkan key khusus inter-service (Worker -> GAS)
+
+wrangler secret put PUBLIC_API_KEY
+# Key untuk endpoint scope public (kiosk/front-office)
+
+wrangler secret put ADMIN_API_KEY
+# Key untuk endpoint admin (orders, mutasi produk)
+
+wrangler secret put EDGE_SIGNING_SECRET
+# Secret HMAC untuk signature Worker -> GAS (disarankan)
 ```
 
 ---
@@ -89,7 +98,8 @@ npx wrangler pages deploy . --project-name=mg-invoice
 
 | Practice | Implementation |
 |----------|---------------|
-| API Key rotation | Ganti API key setiap 3-6 bulan di semua 3 tempat |
+| Key separation | Pisahkan `PUBLIC_API_KEY`, `ADMIN_API_KEY`, dan `GAS_API_KEY` |
+| API Key rotation | Rotasi key setiap 3-6 bulan |
 | HTTPS only | Workers otomatis HTTPS. Pastikan frontend juga HTTPS |
 | CORS strict | Set `ALLOWED_ORIGINS` ke domain production saja |
 | Rate limiting | Default 60 req/min. Turunkan jika perlu |
@@ -121,7 +131,7 @@ Langsung edit di Google Sheets → Sheet "Produk". Cache akan expire dalam 5 men
 Untuk instant update, hit endpoint:
 ```bash
 curl -X POST https://your-worker/api/products \
-  -H "X-API-Key: your-key" \
+  -H "X-API-Key: your-admin-key" \
   -H "Content-Type: application/json" \
   -d '{"kategori":"...","nama":"...","harga":0}'
 ```

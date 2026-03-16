@@ -12,6 +12,18 @@ Semua request harus menyertakan API key via salah satu cara:
 | Bearer Token | `Authorization: Bearer your-key` |
 | Query Parameter | `?api_key=your-key` |
 
+### Authorization (Scopes)
+
+API memiliki 2 scope:
+
+| Scope | Kegunaan | Key yang dipakai |
+|------|----------|------------------|
+| `public` | Front-office: produk, kategori, create order, health | `PUBLIC_API_KEY` |
+| `admin` | Back-office: list orders, order detail, mutasi produk | `ADMIN_API_KEY` |
+
+Catatan:
+- Endpoint `admin` akan mengembalikan **403** jika memakai key `public`.
+
 ---
 
 ## Endpoints
@@ -21,6 +33,8 @@ Semua request harus menyertakan API key via salah satu cara:
 #### `GET /api/products`
 
 Ambil semua produk. Optional filter by category.
+
+**Scope:** `public`
 
 **Query Parameters:**
 | Param | Type | Description |
@@ -47,6 +61,8 @@ Ambil semua produk. Optional filter by category.
 
 Tambah produk baru.
 
+**Scope:** `admin`
+
 **Body:**
 ```json
 {
@@ -60,6 +76,8 @@ Tambah produk baru.
 
 Update produk existing.
 
+**Scope:** `admin`
+
 **Body:**
 ```json
 {
@@ -72,6 +90,8 @@ Update produk existing.
 #### `DELETE /api/products`
 
 Hapus produk.
+
+**Scope:** `admin`
 
 **Body:**
 ```json
@@ -108,6 +128,8 @@ Ambil daftar kategori unik.
 
 Ambil riwayat pesanan (newest first).
 
+**Scope:** `admin`
+
 **Query Parameters:**
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -138,9 +160,13 @@ Ambil riwayat pesanan (newest first).
 
 Ambil detail satu pesanan.
 
+**Scope:** `admin`
+
 #### `POST /api/orders`
 
 Buat pesanan baru.
+
+**Scope:** `public`
 
 **Body:**
 ```json
@@ -180,6 +206,8 @@ Buat pesanan baru.
 #### `GET /api/health`
 
 Cek status API.
+
+**Scope:** `public`
 
 **Response:**
 ```json

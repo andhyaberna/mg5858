@@ -162,15 +162,20 @@ export function addRateLimitHeaders(response, rateLimit) {
 // ─── Internal Helpers ───────────────────────────────────────
 
 /**
- * Constant-time string comparison.
+ * Constant-time string comparison to prevent timing attacks.
+ * Does NOT return early on length mismatch — always iterates
+ * through the full length of `b` so execution time is constant.
+ * @param {string} a - Untrusted input
+ * @param {string} b - Known secret
  */
 function timingSafeEqual(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
-  if (a.length !== b.length) return false;
-
-  let result = 0;
-  for (let i = 0; i < a.length; i++) {
-    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  // Track length mismatch without short-circuiting the loop
+  let result = a.length === b.length ? 0 : 1;
+  const len = b.length;
+  for (let i = 0; i < len; i++) {
+    // a.charCodeAt(i) returns NaN (coerced to 0) if i >= a.length
+    result |= (a.charCodeAt(i) || 0) ^ b.charCodeAt(i);
   }
   return result === 0;
 }

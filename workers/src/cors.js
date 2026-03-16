@@ -113,11 +113,23 @@ export function addCorsHeaders(response, request, env) {
     newResponse.headers.set(key, value);
   });
 
-  // Add security headers
+  // ── Security Headers ──────────────────────────────────────
+  // Prevent MIME sniffing
   newResponse.headers.set('X-Content-Type-Options', 'nosniff');
+  // Prevent clickjacking
   newResponse.headers.set('X-Frame-Options', 'DENY');
+  // Reduce referrer data leakage
   newResponse.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // Legacy XSS filter (defense-in-depth for older browsers)
   newResponse.headers.set('X-XSS-Protection', '1; mode=block');
+  // Enforce HTTPS for 1 year, include subdomains
+  newResponse.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  // Disable unnecessary browser features
+  newResponse.headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=(), payment=()');
+  // Content-Security-Policy: API hanya serve JSON, tidak ada HTML/script
+  newResponse.headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  // Vary: Origin agar CDN/proxy tidak cache respons CORS untuk origin berbeda
+  newResponse.headers.set('Vary', 'Origin');
 
   return newResponse;
 }

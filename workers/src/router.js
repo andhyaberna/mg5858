@@ -161,14 +161,15 @@ export async function forwardToGAS(request, env, routeMatch) {
     return gasResponse;
 
   } catch (err) {
-    console.error(`GAS forward error (${route.gasAction}):`, err.message);
+    // Log full detail internally, JANGAN expose ke client
+    console.error(`GAS forward error (${route.gasAction}):`, err.message, err.stack);
 
     // Differentiate between network errors and other errors
-    if (err.message.includes('fetch') || err.message.includes('network')) {
+    if (err.name === 'TypeError' || err.message.includes('fetch') || err.message.includes('network')) {
       return errorResponse('Google Apps Script tidak dapat dijangkau. Coba lagi nanti.', 502);
     }
 
-    return errorResponse(`Error saat memproses request: ${err.message}`, 500);
+    return errorResponse('Internal server error. Silakan coba lagi.', 500);
   }
 }
 

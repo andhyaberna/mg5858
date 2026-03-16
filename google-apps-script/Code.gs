@@ -32,6 +32,7 @@ const SHEET_ORDERS = 'Orders';
 
 /**
  * Validate the API key from request parameters.
+ * Uses constant-time comparison to prevent timing attacks.
  * @param {Object} e - Event object from doGet/doPost
  * @returns {boolean} true if valid
  */
@@ -45,7 +46,26 @@ function validateApiKey(e) {
   }
 
   const requestKey = (e.parameter && e.parameter.key) || '';
-  return requestKey === validKey;
+  return timingSafeEqual(requestKey, validKey);
+}
+
+/**
+ * Constant-time string comparison to prevent timing attacks.
+ * Always iterates through the full length of `b` regardless of early mismatch.
+ * @param {string} a - Untrusted input
+ * @param {string} b - Known secret
+ * @returns {boolean}
+ */
+function timingSafeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  // Pad `a` to length of `b` to avoid length-based timing leak.
+  // We compare against `b` length so the loop count is always constant.
+  let result = a.length === b.length ? 0 : 1;
+  const len = b.length;
+  for (let i = 0; i < len; i++) {
+    result |= (a.charCodeAt(i) || 0) ^ b.charCodeAt(i);
+  }
+  return result === 0;
 }
 
 // ─── Response Helpers ───────────────────────────────────────
@@ -116,8 +136,8 @@ function doGet(e) {
     }
 
   } catch (error) {
-    Logger.log('doGet Error: ' + error.message);
-    return jsonError('Internal Server Error: ' + error.message, 500);
+    Logger.log('doGet Error: ' + error.message + '\n' + error.stack);
+    return jsonError('Internal server error. Silakan coba lagi.', 500);
   }
 }
 
@@ -164,8 +184,8 @@ function doPost(e) {
     }
 
   } catch (error) {
-    Logger.log('doPost Error: ' + error.message);
-    return jsonError('Internal Server Error: ' + error.message, 500);
+    Logger.log('doPost Error: ' + error.message + '\n' + error.stack);
+    return jsonError('Internal server error. Silakan coba lagi.', 500);
   }
 }
 
@@ -282,17 +302,50 @@ function handleCreateOrder(body) {
     return jsonError(validationError, 400);
   }
 
+  // Sanitize & validate namaPasien
+  const namaPasien = sanitizeText(String(body.namaPasien).trim(), 100);
+  if (!namaPasien) {
+    return jsonError('Nama pasien tidak boleh kosong.', 400);
+  }
+
+  // Validate & normalize WhatsApp number (E.164 without '+': 62xxxxxxxxxx)
+  const whatsapp = normalizeWhatsApp(String(body.whatsapp).trim());
+  if (!whatsapp) {
+    return jsonError('Nomor WhatsApp tidak valid. Gunakan format: 628xxxxxxxxxx atau 08xxxxxxxxxx.', 400);
+  }
+
   // Validate items is an array
   if (!Array.isArray(body.items) || body.items.length === 0) {
     return jsonError('Items harus berupa array dan tidak boleh kosong.', 400);
   }
 
+  // Max items per order (prevent oversized payloads)
+  if (body.items.length > 50) {
+    return jsonError('Maksimal 50 item per pesanan.', 400);
+  }
+
   // Validate each item
+  let computedTotal = 0;
   for (let i = 0; i < body.items.length; i++) {
     const item = body.items[i];
     if (!item.product || item.price === undefined || !item.qty) {
       return jsonError(`Item ke-${i + 1} tidak valid. Harus memiliki product, price, dan qty.`, 400);
     }
+    const price = parseFloat(item.price);
+    const qty = parseInt(item.qty);
+    if (isNaN(price) || price < 0) {
+      return jsonError(`Item ke-${i + 1}: price tidak valid.`, 400);
+    }
+    if (isNaN(qty) || qty < 1 || qty > 999) {
+      return jsonError(`Item ke-${i + 1}: qty tidak valid (1–999).`, 400);
+    }
+    computedTotal += price * qty;
+  }
+
+  // Verify total is consistent (allow small rounding tolerance)
+  const submittedTotal = parseFloat(body.total) || 0;
+  if (Math.abs(submittedTotal - computedTotal) > 1) {
+    return jsonError('Total tidak sesuai dengan jumlah item.', 400);
   }
 
   const orderId = generateOrderId();
@@ -300,10 +353,10 @@ function handleCreateOrder(body) {
   const orderData = {
     'Order ID': orderId,
     'Timestamp': getJakartaTimestamp(),
-    'Nama Pasien': String(body.namaPasien).trim(),
-    'WhatsApp': String(body.whatsapp).trim(),
+    'Nama Pasien': namaPasien,
+    'WhatsApp': whatsapp,
     'Items JSON': JSON.stringify(body.items),
-    'Total': parseFloat(body.total) || 0,
+    'Total': computedTotal,
     'Status': 'completed'
   };
 
